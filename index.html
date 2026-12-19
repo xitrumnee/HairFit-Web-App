@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi" data-mode="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HairFit - Mô phỏng kiểu tóc thông minh</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --surface-0: #f4f4f5;
+      --surface-1: #ffffff;
+      --surface-2: #fafafa;
+      --text-primary: #18181b;
+      --text-secondary: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --accent: #2563eb;
+      --accent-bg: #eff6ff;
+      --radius: 12px;
+    }
+
+    [data-mode="dark"] {
+      --surface-0: #09090b;
+      --surface-1: #18181b;
+      --surface-2: #27272a;
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --accent: #3b82f6;
+      --accent-bg: #1e3a8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--surface-0); color: var(--text-primary); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+
+    .phone-container {
+      width: 100%;
+      max-width: 390px;
+      height: 800px;
+      background: var(--surface-1);
+      border-radius: 40px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border: 6px solid #27272a;
+    }
+
+    .notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 24px;
+      background: #27272a;
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 14px;
+      z-index: 100;
+    }
+
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-1);
+      position: relative;
+    }
+
+    .screen::-webkit-scrollbar { display: none; }
+
+    header {
+      padding: 40px 20px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .logo span { color: var(--accent); }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .view-container {
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .view-container.active { display: flex; }
+
+    /* Scan Screen */
+    .scanner-box {
+      width: 100%;
+      height: 320px;
+      background: var(--surface-2);
+      border: 2px dashed var(--border-strong);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .face-outline {
+      width: 160px;
+      height: 210px;
+      border: 2px solid var(--accent);
+      border-radius: 80px;
+      position: relative;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.2); }
+      70% { box-shadow: 0 0 0 15px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    .scan-line {
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: var(--accent);
+      top: 0;
+      animation: scan 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes scan {
+      0% { top: 0%; }
+      100% { top: 100%; }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .input-group input, .input-group select {
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .row-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.2s;
+    }
+
+    .btn-primary:active { opacity: 0.9; }
+
+    /* Studio / Simulation Screen */
+    .avatar-preview {
+      width: 100%;
+      height: 280px;
+      background: linear-gradient(180deg, var(--accent-bg) 0%, var(--surface-2) 100%);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+
+    .head-model {
+      width: 130px;
+      height: 170px;
+      background: #e2b79a;
+      border-radius: 65px 65px 50px 50px;
+      position: relative;
+      box-shadow: inset 0 -10px 20px rgba(0,0,0,0.1);
+    }
+
+    .ear {
+      width: 14px;
+      height: 26px;
+      background: #d4a382;
+      position: absolute;
+      top: 70px;
+      border-radius: 6px 0 0 6px;
+    }
+    .ear.left { left: -10px; }
+    .ear.right { right: -10px; border-radius: 0 6px 6px 0; }
+
+    .hair-layer {
+      position: absolute;
+      top: -15px;
+      left: -10px;
+      width: 150px;
+      height: 80px;
+      background: #18181b;
+      border-top-left-radius: 75px;
+      border-top-right-radius: 75px;
+      border-bottom-right-radius: 15px;
+      transition: all 0.3s ease;
+    }
+
+    .match-badge {
+      position: absolute;
+      top: 16px;
+      background: var(--surface-1);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .hair-list {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .hair-list::-webkit-scrollbar { display: none; }
+
+    .hair-card {
+      min-width: 90px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .hair-card.active {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .hair-card .title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .hair-card .score {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .barber-notes {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .barber-notes h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .barber-notes ul {
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bottom-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone-container">
+  <div class="notch"></div>
+
+  <div class="screen">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <i class="fa-solid fa-scissors" style="color: var(--accent);"></i> Hair<span>Fit</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn-icon" onclick="toggleTheme()" title="Đổi giao diện"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+        <button class="btn-icon" onclick="switchView('scan-view')" title="Cài đặt lại"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+    </header>
+
+    <!-- Màn hình 1: Quét mặt & Nhập số liệu -->
+    <div id="scan-view" class="view-container active">
+      <div>
+        <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 4px;">Tạo mô hình khuôn mặt</h2>
+        <p style="font-size: 13px; color: var(--text-secondary);">Quét khuôn mặt AI và nhập chỉ số để mô phỏng chính xác nhất.</p>
+      </div>
+
+      <div class="scanner-box" onclick="simulateScan()">
+        <div class="face-outline">
+          <div class="scan-line"></div>
+        </div>
+        <div style="margin-top: 16px; font-size: 13px; font-weight: 500; color: var(--accent);">
+          <i class="fa-solid fa-camera"></i> Nhấn để quét khuôn mặt (Face ID)
+        </div>
+      </div>
+
+      <div class="row-inputs">
+        <div class="input-group">
+          <label>Hình dáng mặt</label>
+          <select id="face-shape">
+            <option value="oval">Mặt Oval (Trứng)</option>
+            <option value="square">Mặt Vuông (Góc cạnh)</option>
+            <option value="round">Mặt Tròn</option>
+            <option value="heart">Mặt Trái Tim</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Kích thước đầu (cm)</label>
+          <input type="number" id="head-size" value="56" min="50" max="65">
+        </div>
+      </div>
+
+      <div class="row-inputs">
+        <div class="input-group">
+          <label>Độ dài tai (cm)</label>
+          <input type="number" id="ear-size" value="6.5" step="0.1">
+        </div>
+        <div class="input-group">
+          <label>Chất tóc</label>
+          <select id="hair-type">
+            <option value="straight">Tóc thẳng, dày</option>
+            <option value="soft">Tóc mềm, rủ</option>
+            <option value="curly">Tóc xoăn / cứng</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="goToStudio()" style="margin-top: 10px;">
+        Bắt đầu mô phỏng <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- Màn hình 2: Studio thử tóc 3D -->
+    <div id="studio-view" class="view-container">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="font-size: 18px; font-weight: 700;">Mô phỏng 3D</h2>
+          <p style="font-size: 12px; color: var(--text-secondary);">Xoay 360° & chọn kiểu tóc phù hợp</p>
+        </div>
+        <span style="font-size: 12px; background: var(--accent-bg); color: var(--accent); padding: 4px 10px; border-radius: 8px; font-weight: 600;" id="match-score-text">Độ hợp: 92%</span>
+      </div>
+
+      <!-- Avatar Preview -->
+      <div class="avatar-preview">
+        <div class="match-badge" id="current-style-badge">Side Part Cổ Điển</div>
+        <div class="head-model">
+          <div class="ear left"></div>
+          <div class="ear right"></div>
+          <div class="hair-layer" id="hair-style-render" style="border-top-left-radius: 75px; border-top-right-radius: 75px;"></div>
+        </div>
+      </div>
+
+      <!-- Chọn kiểu tóc -->
+      <div>
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary);">Kiểu tóc phổ biến</div>
+        <div class="hair-list">
+          <div class="hair-card active" onclick="selectHair(event, 'sidepart', 'Side Part Cổ Điển', 92, 'border-top-left-radius: 75px; border-top-right-radius: 75px; height: 75px;')">
+            <i class="fa-solid fa-user-tie" style="font-size: 24px; display: block; margin-bottom: 4px;"></i>
+            <div class="title">Side Part</div>
+            <div class="score">92% hợp</div>
+          </div>
+          <div class="hair-card" onclick="selectHair(event, 'crewcut', 'Crew Cut Gọn Gàng', 88, 'border-radius: 20px; height: 40px; top: -5px;')">
+            <i class="fa-solid fa-user" style="font-size: 24px; display: block; margin-bottom: 4px;"></i>
+            <div class="title">Crew Cut</div>
+            <div class="score">88% hợp</div>
+          </div>
+          <div class="hair-card" onclick="selectHair(event, 'undercut', 'Undercut Hiện Đại', 85, 'border-top-left-radius: 40px; border-top-right-radius: 40px; height: 60px;')">
+            <i class="fa-solid fa-fire" style="font-size: 24px; display: block; margin-bottom: 4px;"></i>
+            <div class="title">Undercut</div>
+            <div class="score">85% hợp</div>
+          </div>
+          <div class="hair-card" onclick="selectHair(event, 'twoblock', 'Two Block Hàn Quốc', 81, 'border-top-left-radius: 80px; border-top-right-radius: 80px; height: 85px;')">
+            <i class="fa-solid fa-face-smile" style="font-size: 24px; display: block; margin-bottom: 4px;"></i>
+            <div class="title">Two Block</div>
+            <div class="score">81% hợp</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ghi chú cho thợ cắt tóc -->
+      <div class="barber-notes">
+        <h3><i class="fa-solid fa-clipboard-list" style="color: var(--accent);"></i> Hướng dẫn cho thợ cắt tóc</h3>
+        <ul id="barber-instructions">
+          <li>Fade hai bên cao ngang vành tai.</li>
+          <li>Độ dài đỉnh đầu 7cm, rẽ ngôi 7/3.</li>
+          <li>Tỉa mỏng phần gáy tạo độ ôm tự nhiên.</li>
+        </ul>
+      </div>
+
+      <!-- Nút hành động -->
+      <div class="bottom-actions">
+        <button class="btn-primary" style="flex: 1; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border);" onclick="alert('Đã lưu ảnh mô phỏng vào thiết bị!')">Lưu ảnh</button>
+        <button class="btn-primary" style="flex: 2;" onclick="alert('Đã tạo mã QR hướng dẫn cho thợ cắt tóc thành công!')">Mang ra tiệm</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function toggleTheme() {
+    const html = document.documentElement;
+    const icon = document.getElementById('theme-icon');
+    if (html.getAttribute('data-mode') === 'light') {
+      html.setAttribute('data-mode', 'dark');
+      icon.className = 'fa-solid fa-sun';
+    } else {
+      html.setAttribute('data-mode', 'light');
+      icon.className = 'fa-solid fa-moon';
+    }
+  }
+
+  function simulateScan() {
+    const box = document.querySelector('.scanner-box');
+    box.style.borderColor = 'var(--accent)';
+    box.style.background = 'var(--accent-bg)';
+    setTimeout(() => {
+      alert('Quét khuôn mặt thành công! Đã ghi nhận kích thước đầu và cấu trúc tai.');
+    }, 500);
+  }
+
+  function goToStudio() {
+    document.getElementById('scan-view').classList.remove('active');
+    document.getElementById('studio-view').classList.add('active');
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+  }
+
+  function selectHair(e, type, name, score, cssStyle) {
+    document.querySelectorAll('.hair-card').forEach(c => {
+      c.classList.remove('active');
+      c.style.borderColor = 'var(--border)';
+      c.style.background = 'var(--surface-2)';
+    });
+
+    const target = e.currentTarget;
+    target.classList.add('active');
+    target.style.borderColor = 'var(--accent)';
+    target.style.background = 'var(--accent-bg)';
+
+    document.getElementById('current-style-badge').textContent = name;
+    document.getElementById('match-score-text').textContent = 'Độ hợp: ' + score + '%';
+
+    const render = document.getElementById('hair-style-render');
+    render.style.cssText = cssStyle;
+
+    const list = document.getElementById('barber-instructions');
+    if (type === 'sidepart') {
+      list.innerHTML = '<li>Fade hai bên cao ngang vành tai.</li><li>Độ dài đỉnh đầu 7cm, rẽ ngôi 7/3.</li><li>Tỉa mỏng phần gáy tạo độ ôm tự nhiên.</li>';
+    } else if (type === 'crewcut') {
+      list.innerHTML = '<li>Cắt ngắn gọn gàng 2 bên và sau gáy (Skin fade).</li><li>Độ dài đỉnh đầu 3cm, tỉa texture đứng.</li><li>Phù hợp cho mùa hè, không cần vuốt sáp.</li>';
+    } else if (type === 'undercut') {
+      list.innerHTML = '<li>Cạo sát cao 2 bên (High Fade).</li><li>Tạo đường phân cách rõ nét (hard part).</li><li>Đỉnh đầu để dài 10cm vuốt ngược.</li>';
+    } else if (type === 'twoblock') {
+      list.innerHTML = '<li>Cắt khối 2 tầng (Two Block Hàn Quốc).</li><li>Tỉa layer phần mái rủ xuống tầm mắt.</li><li>Hai bên tỉa gọn không cạo sát trắng.</li>';
+    }
+  }
+</script>
+
+</body>
+</html>
